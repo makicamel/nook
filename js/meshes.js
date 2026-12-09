@@ -2,7 +2,8 @@ import Module from 'manifold-3d';
 
 const wasm = await Module();
 wasm.setup();
-wasm.setCircularSegments(96);
+const BASE_SEGMENTS = 96;
+wasm.setCircularSegments(BASE_SEGMENTS);
 const { Manifold, CrossSection } = wasm;
 
 // Manifold objects live in WebAssembly memory and are freed by hand, so every
@@ -21,9 +22,12 @@ function evaluate(tree, created) {
       created.push(cube);
       return cube.translate([-width / 2, -depth / 2, 0]);
     }
-    case 'cylinder':
-      // 0 segments lets manifold-3d choose the count from setCircularSegments.
-      return Manifold.cylinder(tree.height, tree.diameter / 2, tree.top_diameter / 2, tree.segments ?? 0);
+    case 'cylinder': {
+      const segments = tree.segments ?? circularSegments(Math.max(tree.diameter, tree.top_diameter));
+      return Manifold.cylinder(tree.height, tree.diameter / 2, tree.top_diameter / 2, segments);
+    }
+    case 'screw':
+      return screw(tree);
     case 'prism': {
       // NonZero accepts the points in either winding order. A miter limit of 4
       // keeps corners down to about 30 degrees sharp while offsetting. Shrinking
@@ -34,6 +38,17 @@ function evaluate(tree, created) {
       const rounded = shrunk.offset(tree.corner_radius, 'Round');
       created.push(outline, offset, shrunk, rounded);
       return rounded.extrude(tree.height);
+    }
+    case 'revolve': {
+      // The outline is mirrored across the axis before offsetting, so that
+      // the offset moves the surface and not the axis. Revolving then uses
+      // the side with positive radius.
+      const mirrored = tree.points.filter(([radius]) => radius > 0).reverse().map(([radius, height]) => [-radius, height]);
+      const outline = new CrossSection([[...tree.points, ...mirrored]], 'NonZero');
+      const offset = outline.offset(tree.offset, 'Round');
+      created.push(outline, offset);
+      const diameter = Math.max(...tree.points.map(([radius]) => radius)) * 2;
+      return offset.revolve(circularSegments(diameter));
     }
     case 'move':
       return toManifold(tree.child, created).translate(tree.offset);
@@ -51,6 +66,30 @@ function evaluate(tree, created) {
     default:
       throw new Error(`unknown shape operation: ${tree.op}`);
   }
+}
+
+// A round surface is drawn with flat faces. 96 around is enough for small
+// things, and larger ones get more, so that a face stays within 1.5 mm wide
+// and does not show on a print as large as a lamp shade.
+function circularSegments(diameter) {
+  return Math.max(BASE_SEGMENTS, Math.ceil((Math.PI * diameter) / 1.5 / 4) * 4);
+}
+
+// A thread is an outline whose radius falls from the crest to the root and
+// back once around, twisted one turn per pitch on the way up. The crest and
+// the root are each flat for an eighth of the pitch, which keeps the crest
+// from printing as a fragile edge.
+function screw({ diameter, height, pitch, depth }) {
+  const steps = circularSegments(diameter);
+  const outline = Array.from({ length: steps }, (_, step) => {
+    const angle = (2 * Math.PI * step) / steps;
+    const fromRoot = Math.abs(angle / Math.PI - 1);
+    const rise = Math.min(Math.max((fromRoot - 0.125) / 0.75, 0), 1);
+    const radius = diameter / 2 - depth * (1 - rise);
+    return [radius * Math.cos(angle), radius * Math.sin(angle)];
+  });
+  const turns = height / pitch;
+  return Manifold.extrude([outline], height, Math.ceil(turns * BASE_SEGMENTS), turns * 360);
 }
 
 // Replaces the shape of every part with its mesh: positions and triangles.

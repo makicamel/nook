@@ -45,8 +45,12 @@ end
     - Shapes centered on the x and y axes, with the bottom face on z = 0
 - `cylinder(..., top_diameter:, segments:)`
     - Optional arguments. `top_diameter` makes a cone, and a few `segments` make a prism or pyramid
+- `screw(diameter:, height:, pitch:, depth:)`
+    - A threaded rod. Cutting a slightly wider one out of a shape leaves the thread of a nut
 - `prism(points, height:, offset:, corner_radius:)`
     - A flat outline given as `[x, y]` points, raised to `height`. `offset` grows the outline outward, or shrinks it when negative, and `corner_radius` rounds its corners
+- `revolve(points, offset:)`
+    - A flat outline given as `[radius, height]` points, turned around the z axis. `offset` grows or shrinks the surface
 - `+`, `-`, `&`
     - Union, difference, and intersection of shapes
 - `wrap(shape, ...)`

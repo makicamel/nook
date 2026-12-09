@@ -66,11 +66,27 @@ module Nook
       Shape.new(op: 'cylinder', diameter: diameter, top_diameter: top_diameter, height: height, segments: segments)
     end
 
+    # A threaded rod. diameter is across the crests, and the grooves are depth
+    # deep. The sides of the thread slope at 45 degrees when depth is 0.375
+    # times pitch, and steeper ones need support. Cutting a slightly wider
+    # screw out of a shape leaves the thread of a nut.
+    def screw(diameter:, height:, pitch:, depth:)
+      Shape.new(op: 'screw', diameter: diameter, height: height, pitch: pitch, depth: depth)
+    end
+
     # A flat outline given as [x, y] points, raised to height. offset grows the
     # outline outward by that distance, or shrinks it when negative, keeping its
     # corners sharp, and corner_radius then rounds the outward corners.
     def prism(points, height:, offset: 0, corner_radius: 0)
       Shape.new(op: 'prism', points: points, height: height, offset: offset, corner_radius: corner_radius)
+    end
+
+    # A flat outline given as [radius, height] points from the axis and back
+    # to it, turned around the z axis. offset grows the surface outward by
+    # that distance, or shrinks it when negative, which gives the hollow of a
+    # shell with a wall of one thickness.
+    def revolve(points, offset: 0)
+      Shape.new(op: 'revolve', points: points, offset: offset)
     end
 
     # Wraps the given shapes tightly, like stretched film: the convex hull.
