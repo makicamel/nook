@@ -20,7 +20,7 @@ Open http://localhost:8932 and choose a model.
 
 ## Writing a model
 
-Put one model per file in `models/` and add the file name to `models/index.json`.
+Put a model in a file in `models/` and add the file name to `models/index.json`. A file can define several models, such as the pieces of one thing that share their dimensions.
 
 ```ruby
 model 'ruby' do
