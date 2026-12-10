@@ -12,7 +12,7 @@ model 'ruby_plate' do
   # The height from the widest line to the point, as a ratio of the ruby's width.
   param :point_height_ratio, 0.51, range: 0.3..1.2, step: 0.01
   param :plate_corner_radius, 2.8, range: 0.0..6.0, step: 0.1
-  param :edge_radius, 0.4, range: 0.0..1.0, step: 0.1
+  param :edge_radius, 0.8, range: 0.0..1.5, step: 0.1
   param :top_thickness, 1.0, range: 0.2..2.0, step: 0.2
   param :line_thickness, 0.4, range: 0.2..1.0, step: 0.2
   param :ruby_thickness, 1.2, range: 0.4..3.0, step: 0.2
@@ -80,10 +80,13 @@ model 'ruby_plate' do
   # along a quarter circle, the outline is set back less. Each pair is
   # [depth from the face, how far the outline is set back].
   round_steps = 6
-  quarter = (0..round_steps).map do |step|
-    angle = Math::PI / 2 * step / round_steps
-    [edge_radius * (1 - Math.cos(angle)), edge_radius * (1 - Math.sin(angle))]
+  quarter_of = lambda do |radius|
+    (0..round_steps).map do |step|
+      angle = Math::PI / 2 * step / round_steps
+      [radius * (1 - Math.cos(angle)), radius * (1 - Math.sin(angle))]
+    end
   end
+  quarter = quarter_of.call(edge_radius)
 
   # The plate's corners have their own radius, so that the clear plate keeps
   # the ruby's shape however wide the margin is. Wrapping the slices
@@ -116,11 +119,19 @@ model 'ruby_plate' do
   outer = inner + arch_thickness
   foot = outer + arch_thickness * 0.7
   arch_height = opening_height + arch_thickness
+  # Every edge where a level face meets an upright one is rounded with
+  # edge_radius: the rims of the plate, and on the arch the ends and the top.
+  # Rounding sets the ends of a pillar back from both sides, so on the arch
+  # the radius stays under half the pillar's thickness. Where the top of the
+  # arch meets the outside of a pillar there is more material, and the
+  # corner is rounded wider.
+  arch_radius = [edge_radius, arch_thickness / 2.0 - 0.2].min
+  arch_quarter = quarter_of.call(arch_radius)
+  shoulder_radius = [edge_radius * 1.5, arch_thickness * 0.7].min
   # Both views reach below the back of the plate, and the part below is cut
   # off at the end, so that rounding the edges leaves the feet on the plate.
-  below = edge_radius + 1
-  side_view = [[-foot, -below], [foot, -below], [foot, 0], [outer, arch_height - cut], [outer - cut, arch_height],
-               [-(outer - cut), arch_height], [-outer, arch_height - cut], [-foot, 0]]
+  below = arch_radius + shoulder_radius + 1
+  side_view = [[-foot, -below], [foot, -below], [foot, 0], [outer, arch_height], [-outer, arch_height], [-foot, 0]]
   opening = [[-inner, -below], [inner, -below], [inner, opening_height - cut], [inner - cut, opening_height],
              [-(inner - cut), opening_height], [-inner, opening_height - cut]]
   above_plate = [[-foot - 1, 0], [foot + 1, 0], [foot + 1, arch_height + 1], [-foot - 1, arch_height + 1]]
@@ -130,20 +141,23 @@ model 'ruby_plate' do
   # end. Unlike the outside it curves inward, which one wrap cannot follow,
   # so it joins a wrap for every step. place gives the height of a thin
   # slice at a depth from that end.
-  solid = wrap(*quarter.map { |depth, inset| prism(side_view, height: arch_depth - depth * 2, offset: -inset).up(depth) })
+  solid = wrap(*arch_quarter.map do |depth, inset|
+    prism(side_view, height: arch_depth - depth * 2, offset: -inset, corner_radius: shoulder_radius).up(depth)
+  end)
   slice = 0.01
   mouth = lambda do |place|
     (0...round_steps).map do |step|
-      wrap(*quarter[step, 2].map { |depth, inset| prism(opening, height: slice, offset: inset).up(place.call(depth)) })
+      wrap(*arch_quarter[step, 2].map { |depth, inset| prism(opening, height: slice, offset: inset).up(place.call(depth)) })
     end.inject(:+)
   end
   near_mouth = mouth.call(->(depth) { depth })
   far_mouth = mouth.call(->(depth) { arch_depth - depth - slice })
-  # Standing the side view up turns its x to the plate's y, so the tie runs
-  # along the widest line of the ruby. The arch sits between the center and
-  # that line, near where the plate balances.
+  # Standing the side view up keeps its x on the plate's x, so the arch spans
+  # across the ruby and the tie runs from the flat top toward the point. The
+  # arch sits between the center and the widest line, near where the plate
+  # balances.
   arch = ((solid - prism(opening, height: arch_depth) - near_mouth - far_mouth) & prism(above_plate, height: arch_depth))
-         .rotate(x: 90, z: 90).move(x: -arch_depth / 2.0, y: corner[1] / 2.0, z: arch_z)
+         .rotate(x: 90).move(y: corner[1] / 2.0 + arch_depth / 2.0, z: arch_z)
 
   part :clear, color: :clear do
     (plate - lines - ruby) + arch
