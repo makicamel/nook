@@ -143,6 +143,35 @@ button:disabled {
   cursor: default;
 }
 
+#reminder {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.5);
+}
+
+#reminder > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#reminder p,
+#reminder ul {
+  margin: 0;
+}
+
+#reminder ul {
+  padding-left: 20px;
+}
+
 #message {
   margin: 0;
   padding: 8px 10px;

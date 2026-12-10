@@ -85,6 +85,8 @@ clear:
     sparse_infill_pattern: alignedrectilinear
 ```
 
+Settings that belong to the filament's preset in Bambu Studio, such as the flow ratio, cannot ride in the 3MF. Write them under `preset` as the name Bambu Studio shows and the value to set, and the page shows them after a download for the colors the model uses.
+
 The AMS section of the page records which color sits in each slot. The exported 3MF gives every part the slot of its color, which is the number of the filament in Bambu Studio's list. Spools get swapped, so this is chosen on the page and kept in the browser instead of written in a file.
 
 ## Structure

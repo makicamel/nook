@@ -5,7 +5,7 @@ module Nook
   # to the JavaScript host, which makes the meshes and draws them.
   class Page < Funicular::Component
     def initialize_state
-      { model: initial_model, values: {}, colors: {}, ams: JSON.parse(host[:ams]), display: 'color', upside_down: nil }
+      { model: initial_model, values: {}, colors: {}, ams: JSON.parse(host[:ams]), display: 'color', upside_down: nil, reminding: false }
     end
 
     def component_mounted
@@ -29,7 +29,8 @@ module Nook
         end
         ams_section
         display_section
-        button(disabled: !@built[:error].nil?, onclick: -> { host.download }) { 'Download 3MF' }
+        button(disabled: !@built[:error].nil?, onclick: -> { download }) { 'Download 3MF' }
+        reminder if state[:reminding]
       end
     end
 
@@ -53,6 +54,8 @@ module Nook
         part[:hex] = entry['color']
         part[:opacity] = entry['opacity'] || 1
         part[:print] = entry['print'] || {}
+        part[:filament] = entry['filament']
+        part[:preset] = entry['preset'] || {}
         slot = state[:ams].index(part[:color])
         part[:slot] = slot + 1 if slot
       end
@@ -176,6 +179,37 @@ module Nook
         label(class: 'choices') do
           input(type: 'checkbox', checked: upside_down?, onchange: ->(event) { patch(upside_down: event.target[:checked]) })
           span { 'Upside down' }
+        end
+      end
+    end
+
+    def download
+      host.download
+      patch(reminding: true) unless presets.empty?
+    end
+
+    # The parts whose color asks for filament preset settings, one per color.
+    def presets
+      listed = {}
+      @built[:parts].each { |part| listed[part[:color]] = part unless part[:preset].empty? }
+      listed
+    end
+
+    # Shown over the page after a download: what to set by hand in Bambu
+    # Studio before printing, because the 3MF cannot carry it.
+    def reminder
+      div(id: 'reminder') do
+        div do
+          h2 { 'Set in the filament preset in Bambu Studio' }
+          presets.each do |color, part|
+            p { "#{part[:filament]} (#{color})" }
+            ul do
+              part[:preset].each do |name, value|
+                li(key: "preset/#{color}/#{name}") { "#{name} #{value}" }
+              end
+            end
+          end
+          button(onclick: -> { patch(reminding: false) }) { 'OK' }
         end
       end
     end
