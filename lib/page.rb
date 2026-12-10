@@ -52,6 +52,7 @@ module Nook
         entry = palette.fetch(part[:color])
         part[:hex] = entry['color']
         part[:opacity] = entry['opacity'] || 1
+        part[:print] = entry['print'] || {}
         slot = state[:ams].index(part[:color])
         part[:slot] = slot + 1 if slot
       end

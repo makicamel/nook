@@ -5,4 +5,19 @@ charcoal: { filament: 'PLA Matte', code: '11101', color: '#000000' }
 dark_red: { filament: 'PLA Matte', code: '11202', color: '#BB3D43' }
 # The table gives a fully transparent value (#00000000) for this filament,
 # which cannot be drawn, so the preview uses a translucent white.
-clear: { filament: 'PETG Translucent', code: '32101', color: '#FFFFFF', opacity: 0.3 }
+# print makes the inside one solid block of lines that all run the same way.
+# Lines crossing from layer to layer, and the separate top and bottom
+# layers, are what show as a hatch through clear filament.
+clear:
+  filament: 'PETG Translucent'
+  code: '32101'
+  color: '#FFFFFF'
+  opacity: 0.3
+  print:
+    sparse_infill_density: '100%'
+    sparse_infill_pattern: alignedrectilinear
+    internal_solid_infill_pattern: alignedrectilinear
+    top_shell_layers: 0
+    top_shell_thickness: 0
+    bottom_shell_layers: 0
+    bottom_shell_thickness: 0

@@ -80,7 +80,7 @@ function escapeXml(value) {
 }
 
 // Bambu Studio's own settings for the object: which filament each part
-// uses.
+// uses, and the print settings its color asks for in colors.yml (print).
 // A color's filament is the AMS slot chosen for it on the page. Colors that
 // are in no slot take the lowest numbers that no part uses, in the order
 // they first appear.
@@ -95,7 +95,7 @@ function settingsXml(name, parts) {
     filaments.set(part.color, next);
   });
   const partXml = parts.map((part, index) => {
-    const settings = { name: part.name, extruder: filaments.get(part.color) };
+    const settings = { name: part.name, extruder: filaments.get(part.color), ...part.print };
     const lines = Object.entries(settings).map(([key, value]) => `      <metadata key="${escapeXml(key)}" value="${escapeXml(value)}"/>`);
     return [`    <part id="${firstPartId + index}" subtype="normal_part">`, ...lines, '    </part>'].join('\n');
   });

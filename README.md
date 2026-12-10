@@ -75,6 +75,16 @@ clear: { filament: 'PETG Translucent', code: '32101', color: '#FFFFFF', opacity:
 
 `color` and `code` come from Bambu Studio's filament color table. `opacity` is for translucent filaments and defaults to 1.
 
+A color can carry print settings for Bambu Studio under `print`, written with Bambu Studio's own setting names. The exported 3MF applies them to every part of that color.
+
+```yaml
+clear:
+  filament: 'PETG Translucent'
+  print:
+    sparse_infill_density: '100%'
+    sparse_infill_pattern: alignedrectilinear
+```
+
 The AMS section of the page records which color sits in each slot. The exported 3MF gives every part the slot of its color, which is the number of the filament in Bambu Studio's list. Spools get swapped, so this is chosen on the page and kept in the browser instead of written in a file.
 
 ## Structure
