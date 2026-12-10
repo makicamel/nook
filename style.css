@@ -92,13 +92,15 @@ select {
   accent-color: var(--accent);
 }
 
-#parts {
+#parts,
+#ams {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-#parts li {
+#parts li,
+#ams li {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;

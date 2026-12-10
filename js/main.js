@@ -11,6 +11,14 @@ let shown = null; // { name, parts } of the model on screen
 window.nookHost = {
   palette: '{}',
 
+  // The color in each AMS slot, as chosen on the page. Kept in the browser
+  // because it describes the printer at hand, not a model.
+  ams: localStorage.getItem('nook.ams') || '["","","",""]',
+
+  saveAms(json) {
+    localStorage.setItem('nook.ams', json);
+  },
+
   show(json, mode, upsideDown, fitCamera) {
     const model = JSON.parse(json);
     shown = { name: model.name, parts: buildMeshes(model.parts) };

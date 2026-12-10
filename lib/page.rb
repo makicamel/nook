@@ -5,7 +5,7 @@ module Nook
   # to the JavaScript host, which makes the meshes and draws them.
   class Page < Funicular::Component
     def initialize_state
-      { model: initial_model, values: {}, colors: {}, display: 'color', upside_down: nil }
+      { model: initial_model, values: {}, colors: {}, ams: JSON.parse(host[:ams]), display: 'color', upside_down: nil }
     end
 
     def component_mounted
@@ -27,6 +27,7 @@ module Nook
           param_section(@built[:params])
           part_section(@built[:parts])
         end
+        ams_section
         display_section
         button(disabled: !@built[:error].nil?, onclick: -> { host.download }) { 'Download 3MF' }
       end
@@ -51,6 +52,8 @@ module Nook
         entry = palette.fetch(part[:color])
         part[:hex] = entry['color']
         part[:opacity] = entry['opacity'] || 1
+        slot = state[:ams].index(part[:color])
+        part[:slot] = slot + 1 if slot
       end
       model
     rescue StandardError => error
@@ -114,7 +117,7 @@ module Nook
           parts.each do |part|
             li(key: "#{state[:model]}/#{part[:name]}") do
               span(class: 'swatch', style: "background: #{part[:hex]}; opacity: #{part[:opacity]}")
-              span { part[:name] }
+              span { part[:slot] ? "#{part[:name]} (AMS #{part[:slot]})" : "#{part[:name]} (not in AMS)" }
               select(onchange: ->(event) { patch(colors: state[:colors].merge(part[:name] => event.target[:value])) }) do
                 palette.each_key do |name|
                   option(value: name, selected: name == part[:color]) { name }
@@ -124,6 +127,37 @@ module Nook
           end
         end
       end
+    end
+
+    # Which color sits in each AMS slot. Spools get swapped, so this is chosen
+    # here and remembered by the browser. The exported 3MF gives each part the
+    # slot of its color.
+    def ams_section
+      section do
+        h2 { 'AMS' }
+        ul(id: 'ams') do
+          state[:ams].each_with_index do |color, index|
+            entry = palette[color]
+            li(key: "ams/#{index}") do
+              span(class: 'swatch', style: entry ? "background: #{entry['color']}; opacity: #{entry['opacity'] || 1}" : 'visibility: hidden')
+              span { (index + 1).to_s }
+              select(onchange: ->(event) { load_spool(index, event.target[:value]) }) do
+                option(value: '', selected: color == '') { '-' }
+                palette.each_key do |name|
+                  option(value: name, selected: name == color) { name }
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+
+    def load_spool(slot, color)
+      ams = []
+      state[:ams].each_with_index { |loaded, index| ams << (index == slot ? color : loaded) }
+      host.saveAms(JSON.generate(ams))
+      patch(ams: ams)
     end
 
     def display_section

@@ -15,6 +15,10 @@ const RELATIONSHIPS = `<?xml version="1.0" encoding="UTF-8"?>
 
 const MATERIALS_ID = 1;
 
+// Bambu Studio reads Metadata/model_settings.config only from a file that
+// names Bambu Studio as its application.
+const APPLICATION = 'BambuStudio-02.00.00.00';
+
 // Float32 coordinates print as 14.999999046325684 without rounding.
 function millimeters(value) {
   return Math.round(value * 100000) / 100000;
@@ -50,7 +54,9 @@ function modelXml(name, parts) {
   const objects = parts.map((part, index) => meshObject(part, firstPartId + index, index));
   const components = parts.map((_, index) => `        <component objectid="${firstPartId + index}"/>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">
+  <metadata name="Application">${APPLICATION}</metadata>
+  <metadata name="BambuStudio:3mfVersion">1</metadata>
   <resources>
     <basematerials id="${MATERIALS_ID}">
 ${materials.join('\n')}
@@ -69,10 +75,46 @@ ${components.join('\n')}
 `;
 }
 
+function escapeXml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+// Bambu Studio's own settings for the object: which filament each part
+// uses.
+// A color's filament is the AMS slot chosen for it on the page. Colors that
+// are in no slot take the lowest numbers that no part uses, in the order
+// they first appear.
+function settingsXml(name, parts) {
+  const firstPartId = MATERIALS_ID + 1;
+  const assemblyId = firstPartId + parts.length;
+  const filaments = new Map(parts.filter((part) => part.slot).map((part) => [part.color, part.slot]));
+  let next = 1;
+  parts.forEach((part) => {
+    if (filaments.has(part.color)) return;
+    while ([...filaments.values()].includes(next)) next += 1;
+    filaments.set(part.color, next);
+  });
+  const partXml = parts.map((part, index) => {
+    const settings = { name: part.name, extruder: filaments.get(part.color) };
+    const lines = Object.entries(settings).map(([key, value]) => `      <metadata key="${escapeXml(key)}" value="${escapeXml(value)}"/>`);
+    return [`    <part id="${firstPartId + index}" subtype="normal_part">`, ...lines, '    </part>'].join('\n');
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <object id="${assemblyId}">
+    <metadata key="name" value="${escapeXml(name)}"/>
+    <metadata key="extruder" value="${filaments.get(parts[0].color)}"/>
+${partXml.join('\n')}
+  </object>
+</config>
+`;
+}
+
 export function create3mf(name, parts) {
   return createZip([
     { path: '[Content_Types].xml', text: CONTENT_TYPES },
     { path: '_rels/.rels', text: RELATIONSHIPS },
     { path: '3D/3dmodel.model', text: modelXml(name, parts) },
+    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts) },
   ]);
 }
