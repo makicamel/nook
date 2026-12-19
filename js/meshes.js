@@ -54,6 +54,8 @@ function evaluate(tree, created) {
       return toManifold(tree.child, created).translate(tree.offset);
     case 'rotate':
       return toManifold(tree.child, created).rotate(tree.degrees);
+    case 'scale':
+      return toManifold(tree.child, created).scale(tree.ratio);
     case 'wrap':
       return Manifold.hull(tree.children.map((child) => toManifold(child, created)));
     case 'union':

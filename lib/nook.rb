@@ -127,6 +127,11 @@ module Nook
       Shape.new(op: 'rotate', degrees: [x, y, z], child: @tree)
     end
 
+    # The same shape, ratio times as large, measured from the origin.
+    def scale(ratio)
+      Shape.new(op: 'scale', ratio: ratio, child: @tree)
+    end
+
     private
 
     def combine(op, other)

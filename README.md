@@ -59,6 +59,8 @@ end
     - Move a shape
 - `rotate(x:, y:, z:)`
     - Rotate a shape around the axes through the origin, in degrees
+- `scale(ratio)`
+    - Make a shape ratio times as large, measured from the origin
 - `printed_upside_down`
     - Declares that the model prints upside down, with its top on the bed. The preview shows it turned over
 
