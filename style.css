@@ -213,6 +213,24 @@ main {
   min-width: 0;
 }
 
+#caption {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 1;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--panel);
+  background: var(--accent);
+  border-radius: 6px;
+  transform: translateX(-50%);
+}
+
+#caption:empty {
+  display: none;
+}
+
 canvas {
   position: absolute;
   inset: 0;

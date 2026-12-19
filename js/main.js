@@ -5,7 +5,10 @@ import { create3mf } from './three_mf.js';
 import { load as parseYaml } from 'js-yaml';
 
 const preview = new Preview(document.getElementById('preview'));
-let shown = null; // { name, parts } of the model on screen
+let shown = null; // { name, parts, print, mode, upsideDown } of the model on screen
+let trying = null; // the timer that goes through the models to both sides of a number
+const caption = document.getElementById('caption');
+const TRY_OUT_STEP = 700; // milliseconds on each model
 
 // What lib/page.rb calls. Data crosses the boundary as JSON strings.
 window.nookHost = {
@@ -21,9 +24,37 @@ window.nookHost = {
 
   show(json, mode, upsideDown, fitCamera) {
     const model = JSON.parse(json);
-    shown = { name: model.name, parts: buildMeshes(model.parts), print: model.print };
+    this.endTryOut(false);
+    shown = { name: model.name, parts: buildMeshes(model.parts), print: model.print, mode, upsideDown };
     preview.show(shown.parts, mode, upsideDown);
     if (fitCamera) preview.fitCamera();
+  },
+
+  // Shows in turn the model with a number a little lower or higher and the
+  // model as it is. json: [{ label, parts }] for the models to both sides,
+  // label: what to call the model as it is.
+  tryOut(json, label) {
+    this.endTryOut(false);
+    const now = { label, parts: shown.parts };
+    const frames = JSON.parse(json).flatMap((end) => [{ label: end.label, parts: buildMeshes(end.parts) }, now]);
+    if (frames.length === 0) return;
+    let turn = 0;
+    const step = () => {
+      const frame = frames[turn % frames.length];
+      preview.show(frame.parts, shown.mode, shown.upsideDown);
+      caption.textContent = frame.label;
+      turn += 1;
+    };
+    step();
+    trying = setInterval(step, TRY_OUT_STEP);
+  },
+
+  endTryOut(restore = true) {
+    if (trying === null) return;
+    clearInterval(trying);
+    trying = null;
+    caption.textContent = '';
+    if (restore) preview.show(shown.parts, shown.mode, shown.upsideDown);
   },
 
   download() {

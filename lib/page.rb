@@ -46,8 +46,8 @@ module Nook
 
     # A model file is edited by hand, so a mistake in it or a color name
     # missing from colors.yml is shown on the page instead of the model.
-    def build
-      model = Nook.build(state[:model], state[:values])
+    def build(values = state[:values])
+      model = Nook.build(state[:model], values)
       model[:parts].each do |part|
         part[:color] = state[:colors][part[:name]] || part[:color]
         entry = palette.fetch(part[:color])
@@ -109,7 +109,8 @@ module Nook
         params.each do |param|
           # The slider comes before the reset button, so that a click on the
           # name goes to the slider.
-          label(class: 'param', key: "#{state[:model]}/#{param[:name]}") do
+          label(class: 'param', key: "#{state[:model]}/#{param[:name]}",
+                onmouseenter: -> { try_out(param) }, onmouseleave: -> { end_try_out }) do
             span { param[:name] }
             span(class: 'param-value') { param[:value].to_s }
             input(type: 'range', min: param[:min], max: param[:max], step: param[:step], value: param[:value],
@@ -120,6 +121,39 @@ module Nook
           end
         end
       end
+    end
+
+    # While the pointer is on a slider, the preview goes back and forth
+    # between the model with the number a little lower, the model as it is,
+    # and the model with the number a little higher, which shows what the
+    # number changes. A little is a fifth of the slider, on a step of it and
+    # no further than its ends. A number the model cannot be built at is
+    # left out. Building takes a moment, so it waits until the
+    # pointer has rested on the slider, and a pointer on its way past starts
+    # nothing.
+    def try_out(param)
+      @trying = param[:name]
+      sleep 0.3
+      return unless @trying == param[:name]
+
+      reach = (param[:max] - param[:min]) * 0.2
+      nearby = [-1, 1].map do |side|
+        steps = ((param[:value] + side * reach - param[:min]) / param[:step].to_f).round
+        # PicoRuby has no clamp. Rounding takes away what adding steps of 0.02
+        # leaves behind, such as 0.16000000000000003.
+        within = [[param[:min] + steps * param[:step], param[:min]].max, param[:max]].min
+        number(((within * 10_000).round / 10_000.0).to_s)
+      end
+      ends = nearby.reject { |value| value == param[:value] }.map do |value|
+        model = build(state[:values].merge(param[:name] => value))
+        model[:error] ? nil : { label: "#{param[:name]} #{value}", parts: model[:parts] }
+      end
+      host.tryOut(JSON.generate(ends.compact), "#{param[:name]} #{param[:value]}")
+    end
+
+    def end_try_out
+      @trying = nil
+      host.endTryOut
     end
 
     def part_section(parts)
