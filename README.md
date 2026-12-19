@@ -63,6 +63,10 @@ end
     - Make a shape ratio times as large, measured from the origin
 - `printed_upside_down`
     - Declares that the model prints upside down, with its top on the bed. The preview shows it turned over
+- `print_settings(layer_height: 0.12, seam_position: 'back')`
+    - Print settings for Bambu Studio that belong to the shape of the model, written with Bambu Studio's own setting names. The exported 3MF applies them to the whole object. Only settings that Bambu Studio lets an object override can ride this way. Ones for the whole plate, such as `spiral_mode`, cannot
+- `set_by_hand('スパイラル' => 'オン')`
+    - What to set by hand in Bambu Studio because the 3MF cannot carry it, as the name Bambu Studio shows and the value to set. The page shows it after a download
 
 Lengths are in millimeters.
 

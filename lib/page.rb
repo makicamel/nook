@@ -185,7 +185,7 @@ module Nook
 
     def download
       host.download
-      patch(reminding: true) unless presets.empty?
+      patch(reminding: true) unless presets.empty? && @built[:by_hand].empty?
     end
 
     # The parts whose color asks for filament preset settings, one per color.
@@ -200,7 +200,15 @@ module Nook
     def reminder
       div(id: 'reminder') do
         div do
-          h2 { 'Set in the filament preset in Bambu Studio' }
+          unless @built[:by_hand].empty?
+            h2 { 'Set in the process in Bambu Studio' }
+            ul do
+              @built[:by_hand].each do |name, value|
+                li(key: "by_hand/#{name}") { "#{name} #{value}" }
+              end
+            end
+          end
+          h2 { 'Set in the filament preset in Bambu Studio' } unless presets.empty?
           presets.each do |color, part|
             p { "#{part[:filament]} (#{color})" }
             ul do

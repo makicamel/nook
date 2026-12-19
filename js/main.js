@@ -21,14 +21,14 @@ window.nookHost = {
 
   show(json, mode, upsideDown, fitCamera) {
     const model = JSON.parse(json);
-    shown = { name: model.name, parts: buildMeshes(model.parts) };
+    shown = { name: model.name, parts: buildMeshes(model.parts), print: model.print };
     preview.show(shown.parts, mode, upsideDown);
     if (fitCamera) preview.fitCamera();
   },
 
   download() {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(create3mf(shown.name, shown.parts));
+    link.href = URL.createObjectURL(create3mf(shown.name, shown.parts, shown.print));
     link.download = `${shown.name}.3mf`;
     link.click();
     URL.revokeObjectURL(link.href);

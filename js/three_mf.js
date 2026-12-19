@@ -79,12 +79,13 @@ function escapeXml(value) {
   return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
-// Bambu Studio's own settings for the object: which filament each part
-// uses, and the print settings its color asks for in colors.yml (print).
+// Bambu Studio's own settings for the object: the print settings the model
+// asks for (print_settings), which filament each part uses, and the print
+// settings its color asks for in colors.yml (print).
 // A color's filament is the AMS slot chosen for it on the page. Colors that
 // are in no slot take the lowest numbers that no part uses, in the order
 // they first appear.
-function settingsXml(name, parts) {
+function settingsXml(name, parts, print) {
   const firstPartId = MATERIALS_ID + 1;
   const assemblyId = firstPartId + parts.length;
   const filaments = new Map(parts.filter((part) => part.slot).map((part) => [part.color, part.slot]));
@@ -94,27 +95,27 @@ function settingsXml(name, parts) {
     while ([...filaments.values()].includes(next)) next += 1;
     filaments.set(part.color, next);
   });
+  const metadata = (settings, indent) =>
+    Object.entries(settings).map(([key, value]) => `${indent}<metadata key="${escapeXml(key)}" value="${escapeXml(value)}"/>`);
   const partXml = parts.map((part, index) => {
     const settings = { name: part.name, extruder: filaments.get(part.color), ...part.print };
-    const lines = Object.entries(settings).map(([key, value]) => `      <metadata key="${escapeXml(key)}" value="${escapeXml(value)}"/>`);
-    return [`    <part id="${firstPartId + index}" subtype="normal_part">`, ...lines, '    </part>'].join('\n');
+    return [`    <part id="${firstPartId + index}" subtype="normal_part">`, ...metadata(settings, '      '), '    </part>'].join('\n');
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <config>
   <object id="${assemblyId}">
-    <metadata key="name" value="${escapeXml(name)}"/>
-    <metadata key="extruder" value="${filaments.get(parts[0].color)}"/>
+${metadata({ name, extruder: filaments.get(parts[0].color), ...print }, '    ').join('\n')}
 ${partXml.join('\n')}
   </object>
 </config>
 `;
 }
 
-export function create3mf(name, parts) {
+export function create3mf(name, parts, print = {}) {
   return createZip([
     { path: '[Content_Types].xml', text: CONTENT_TYPES },
     { path: '_rels/.rels', text: RELATIONSHIPS },
     { path: '3D/3dmodel.model', text: modelXml(name, parts) },
-    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts) },
+    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts, print) },
   ]);
 }
