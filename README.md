@@ -68,7 +68,7 @@ end
 - `print_settings(layer_height: 0.12, seam_position: 'back')`
     - Print settings for Bambu Studio that belong to the shape of the model, written with Bambu Studio's own setting names. The exported 3MF applies them to the whole object. Only settings that Bambu Studio lets an object override can ride this way. Ones for the whole plate, such as `spiral_mode`, cannot
 - `set_by_hand('スパイラル' => 'オン')`
-    - What to set by hand in Bambu Studio because the 3MF cannot carry it, as the name Bambu Studio shows and the value to set. The page shows it after a download
+    - What to set by hand in Bambu Studio because the 3MF cannot carry it, as the name Bambu Studio shows and the value to set. The page shows it after a download, unless the last download asked for the same. After a later download of a model that does not ask for it, the page says to put it back
 
 Lengths are in millimeters.
 

@@ -22,6 +22,16 @@ window.nookHost = {
     localStorage.setItem('nook.ams', json);
   },
 
+  // What the last download asked to set by hand in Bambu Studio, as
+  // { name: { value, model } }. Kept in the browser because it describes
+  // the slicer at hand, which keeps such a setting until it is put back.
+  byHand: localStorage.getItem('nook.byHand') || '{}',
+
+  saveByHand(json) {
+    this.byHand = json;
+    localStorage.setItem('nook.byHand', json);
+  },
+
   show(json, mode, upsideDown, fitCamera) {
     const model = JSON.parse(json);
     this.endTryOut(false);
