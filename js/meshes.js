@@ -5,12 +5,17 @@ wasm.setup();
 const BASE_SEGMENTS = 96;
 wasm.setCircularSegments(BASE_SEGMENTS);
 const { Manifold, CrossSection } = wasm;
+const made = new Map();
 
 // Manifold objects live in WebAssembly memory and are freed by hand, so every
-// one made on the way is recorded in `created`.
+// one made on the way is recorded in `created`. A shape that appears in
+// several places is made once and found again in `made` by its description.
 function toManifold(tree, created) {
+  const key = JSON.stringify(tree);
+  if (made.has(key)) return made.get(key);
   const solid = evaluate(tree, created);
   created.push(solid);
+  made.set(key, solid);
   return solid;
 }
 
@@ -105,5 +110,6 @@ export function buildMeshes(parts) {
     });
   } finally {
     created.forEach((solid) => solid.delete());
+    made.clear();
   }
 }
