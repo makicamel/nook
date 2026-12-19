@@ -102,13 +102,21 @@ module Nook
 
     def param_section(params)
       section do
-        h2 { 'Dimensions' }
+        div(class: 'heading') do
+          h2 { 'Dimensions' }
+          button(class: 'reset', onclick: -> { patch(values: {}) }) { 'Reset all' } if params.any? { |param| param[:value] != param[:default] }
+        end
         params.each do |param|
+          # The slider comes before the reset button, so that a click on the
+          # name goes to the slider.
           label(class: 'param', key: "#{state[:model]}/#{param[:name]}") do
             span { param[:name] }
             span(class: 'param-value') { param[:value].to_s }
             input(type: 'range', min: param[:min], max: param[:max], step: param[:step], value: param[:value],
                   oninput: ->(event) { patch(values: state[:values].merge(param[:name] => number(event.target[:value]))) })
+            if param[:value] != param[:default]
+              button(class: 'reset', onclick: -> { patch(values: state[:values].reject { |name, _| name == param[:name] }) }) { "Reset to #{param[:default]}" }
+            end
           end
         end
       end

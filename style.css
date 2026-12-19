@@ -75,10 +75,35 @@ select {
   border-radius: 6px;
 }
 
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
 .param {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 8px;
   margin-bottom: 10px;
+}
+
+.param .reset {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.param-value {
+  grid-row: 1;
+  grid-column: 3;
+}
+
+button.reset {
+  padding: 0;
+  font-size: 11px;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
 }
 
 .param-value {

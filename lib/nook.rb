@@ -68,7 +68,7 @@ module Nook
     # Declares an adjustable number and defines a reader with the same name.
     def param(name, default, range:, step: 1)
       value = @values.fetch(name.to_s, default)
-      @params << { name: name.to_s, value: value, min: range.first, max: range.last, step: step }
+      @params << { name: name.to_s, value: value, default: default, min: range.first, max: range.last, step: step }
       define_singleton_method(name) { value }
     end
 

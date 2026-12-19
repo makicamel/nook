@@ -38,7 +38,7 @@ end
 ```
 
 - `param`
-    - An adjustable number with a default and a range. Its value is read through a method of the same name
+    - An adjustable number with a default and a range. Its value is read through a method of the same name. A changed number can be put back to its default
 - `part`
     - A part printed in one color. The value of the block becomes its shape. A model with several colors has one part per color
 - `box(width, depth, height)`, `cylinder(diameter:, height:)`
