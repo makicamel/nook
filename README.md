@@ -53,6 +53,8 @@ end
     - A flat outline given as `[radius, height]` points, turned around the z axis. `offset` grows or shrinks the surface
 - `+`, `-`, `&`
     - Union, difference, and intersection of shapes
+- `skin(rings)`
+    - A solid with a free surface, given as closed rings of `[x, y, z]` points listed from the bottom up. Every ring is joined to the next one
 - `wrap(shape, ...)`
     - Wraps the given shapes tightly, like stretched film (the convex hull)
 - `move(x:, y:, z:)`, `up(distance)`

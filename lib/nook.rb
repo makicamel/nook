@@ -110,6 +110,14 @@ module Nook
       Shape.new(op: 'revolve', points: points, offset: offset)
     end
 
+    # A solid with a free surface, given as closed rings of [x, y, z] points
+    # with the same number of points in each. Every ring is joined to the
+    # next one, and the first and the last are closed with a face. The rings
+    # run counterclockwise seen from above, and are listed from the bottom up.
+    def skin(rings)
+      Shape.new(op: 'skin', rings: rings)
+    end
+
     # Wraps the given shapes tightly, like stretched film: the convex hull.
     # Slices of different sizes stacked inside it make a slanted or rounded edge.
     def wrap(*shapes)

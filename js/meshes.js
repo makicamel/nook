@@ -55,6 +55,8 @@ function evaluate(tree, created) {
       const diameter = Math.max(...tree.points.map(([radius]) => radius)) * 2;
       return offset.revolve(circularSegments(diameter));
     }
+    case 'skin':
+      return skin(tree.rings);
     case 'move':
       return toManifold(tree.child, created).translate(tree.offset);
     case 'rotate':
@@ -97,6 +99,27 @@ function screw({ diameter, height, pitch, depth }) {
   });
   const turns = height / pitch;
   return Manifold.extrude([outline], height, Math.ceil(turns * BASE_SEGMENTS), turns * 360);
+}
+
+// Rings of points stacked into a solid. Two neighboring points of a ring
+// and the two above them make two triangles, and each end is closed by
+// triangles from the middle of its ring.
+function skin(rings) {
+  const count = rings[0].length;
+  const middle = (ring) => [0, 1, 2].map((axis) => ring.reduce((sum, point) => sum + point[axis], 0) / count);
+  const bottom = rings.length * count;
+  const top = bottom + 1;
+  const positions = [...rings.flat(), middle(rings[0]), middle(rings[rings.length - 1])].flat();
+  const triangles = [];
+  for (let index = 0; index < count; index += 1) {
+    const next = (index + 1) % count;
+    for (let ring = 0; ring < rings.length - 1; ring += 1) {
+      const [here, beside] = [ring * count + index, ring * count + next];
+      triangles.push(here, beside, beside + count, here, beside + count, here + count);
+    }
+    triangles.push(bottom, next, index, top, bottom - count + index, bottom - count + next);
+  }
+  return new Manifold(new wasm.Mesh({ numProp: 3, vertProperties: new Float32Array(positions), triVerts: new Uint32Array(triangles) }));
 }
 
 // Replaces the shape of every part with its mesh: positions and triangles.
