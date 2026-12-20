@@ -111,11 +111,30 @@ ${partXml.join('\n')}
 `;
 }
 
+// Bambu Studio's layer height profile for the object: heights above the bed
+// and the layer height there, in pairs. bands is what fine_layers asked for,
+// as "from;to;layer_height" joined by "|". Outside the bands the layers are
+// as thick as the object's own layer_height.
+function layerHeightsProfile(parts, bands, layerHeight) {
+  const top = Math.max(...parts.map((part) => part.positions.reduce((highest, value, index) => (index % 3 === 2 ? Math.max(highest, value) : highest), 0)));
+  const profile = [0, layerHeight];
+  bands
+    .split('|')
+    .map((band) => band.split(';').map(Number))
+    .sort((one, other) => one[0] - other[0])
+    .forEach(([from, to, fine]) => profile.push(from, layerHeight, from, fine, to, fine, to, layerHeight));
+  profile.push(millimeters(top), layerHeight);
+  return `object_id=1|${profile.join(';')}\n`;
+}
+
 export function create3mf(name, parts, print = {}) {
-  return createZip([
+  const { fine_layers: bands, ...settings } = print;
+  const files = [
     { path: '[Content_Types].xml', text: CONTENT_TYPES },
     { path: '_rels/.rels', text: RELATIONSHIPS },
     { path: '3D/3dmodel.model', text: modelXml(name, parts) },
-    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts, print) },
-  ]);
+    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts, settings) },
+  ];
+  if (bands) files.push({ path: 'Metadata/layer_heights_profile.txt', text: layerHeightsProfile(parts, bands, settings.layer_height || 0.2) });
+  return createZip(files);
 }

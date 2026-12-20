@@ -55,6 +55,15 @@ module Nook
       @print_settings
     end
 
+    # Thinner layers between two heights above the bed, for a place where
+    # the steps of the layers show, such as the top of a hole that lies on
+    # its side. The rest of the model keeps the layer_height given to
+    # print_settings.
+    def fine_layers(from:, to:, layer_height:)
+      bands = @print_settings['fine_layers'] ? "#{@print_settings['fine_layers']}|" : ''
+      @print_settings['fine_layers'] = "#{bands}#{from};#{to};#{layer_height}"
+    end
+
     # What to set by hand in Bambu Studio before printing, because the 3MF
     # cannot carry it: settings for the whole plate, such as the spiral mode.
     # Written as the name Bambu Studio shows and the value to set, and the
