@@ -1,80 +1,40 @@
-# A cap for the sharpened end of a pencil, for any ordinary pencil rather
-# than one that was measured.
+# A pencil cap.
 #
-# What it has to do: stay on the pencil in a pencil case, come off by
-# hand, and keep the point from touching anything, the cap included.
+# The open end is cut into six fingers. The bore is wider than a pencil,
+# so the pencil touches only the bumps at the mouth, spreads the tips of
+# the fingers, and is held by their rubbing. It goes in until the cone of
+# its point sits on the step where the bore narrows to stop_bore; the
+# point hangs free in the room beyond. The hole in the closed end lets
+# air through.
 #
-# The open end is a sleeve cut into six fingers by slits. The bore of the
-# sleeve is wider than any pencil, so the pencil touches the fingers only
-# at a ring of bumps at the mouth, which is narrower than any pencil. The
-# pencil spreads the tips of the fingers and they hold it by rubbing. Six
-# fingers meet a hexagonal pencil all on its corners or all on its flats.
-# Past the sleeve the bore steps in to stop_bore, narrower than the wood,
-# and the cone of the point sits on that step, so every pencil goes in to
-# the same depth and is held at two places, the mouth and the step. The
-# point hangs free in the room beyond. A hole through the tip lets air
-# through, as pen caps have in case one is swallowed.
-#
-# Printed and broken (PLA Matte, 0.12 layers): the first cap
-# had a bore that narrowed along the whole sleeve, from 8.3 to 7.0, with
-# four fingers. Pushed home, the pencil wedged the fingers apart at their
-# roots, where they cannot bend, and they snapped off along a layer. A
-# finger is printed standing, so bending it pulls its layers apart; it may
-# only be bent from its tip, and little.
-#
-# Printed and used: with fingers 1.2 thick all the way and 22.5 long the
-# six fingers did not break, but the cap held too lightly. A hexagonal
-# pencil turns until its flats lie on the bumps, so it pushes each finger
-# out by only 0.25, and each pushed back with 0.13 N. The fingers now
-# thicken from 1.2 at the mouth to 2.0 at the root: a root twice as stiff
-# carries more push at the same stretch, and the thin end keeps the
-# finger bending. That is 2.5 times the hold, and printed so the cap
-# stays on a hexagonal pencil. Nothing clicks: a pencil has no step to
-# catch on.
-#
-# Assumed, not measured: pencils are at most 8 across (recalled from the
-# Japanese standard for pencils, not looked up); a hexagonal one is about
-# 7.0 to 7.2 across its flats and 7.6 to 8.0 across its rounded corners,
-# a round one 7.0 to 7.5; a sharpener leaves a cone about 21 long, a long
-# point up to 30. PLA Matte pulled across its layers gives way at a
-# stretch of roughly 0.5 % or more.
+# Assumed, not measured: a hexagonal pencil is 7.0 to 7.2 across its
+# flats and 7.6 to 8.0 across its corners, a round one 7.0 to 7.5; a
+# point is 21 long, a long one up to 30; PLA Matte pulled across its
+# layers gives way at a stretch of roughly 0.5 %.
 #
 # Conditions to recompute when a size changes:
-#   - clear > thickest pencil, so nothing but the bumps touches: 8.4
-#     against 8.0
-#   - grip < thinnest pencil: 6.6 against 7.0
+#   - clear > thickest pencil (8.4 against 8.0) and grip < thinnest (6.6
+#     against 7.0), so only the bumps touch. A bore that narrows toward
+#     the roots of the fingers wedges them apart where they cannot bend,
+#     and they snap along a layer.
 #   - stop_bore < grip, so the wood stops on the step and not the point
-#   - the stretch at the root of a finger, worked out from sections of
-#     the built mesh as a beam 25 long from bump to root that tapers in
-#     thickness (at the root: second moment 2.50, 1.19 from the middle
-#     of the section to the inner corners beside the slits; stiffness
-#     of the plastic taken as 3000 MPa): 0.35 % (11 MPa) for the
-#     thickest pencil (tip pushed out 0.7), 0.30 % for corners of 7.8,
-#     0.13 % on the flats. Keep it under 0.4 %. With slits of 24 it was
-#     0.44 %.
+#   - the stretch at the root of a finger, from sections of the built
+#     mesh taken as a tapering beam 25 long (plastic 3000 MPa): 0.35 %
+#     for corners of 8.0, 0.30 % for 7.8, 0.13 % on flats. Keep it under
+#     0.4 %.
 #   - the slits end in round holes, not corners
-#   - each finger pushes back with 0.25 N (round, 7.0), 0.32 N (flats of
-#     a hexagonal one) to 0.9 N (corners of 8.0), and six of them rub
-#     with 0.5 to 1.6 N, taking 0.3 for the rubbing of plastic on paint,
-#     against a cap that weighs 0.05 N
-#   - the point stays clear: the deepest a point reaches past the sleeve
-#     is 1 for the step plus 30 * stop_bore / 7.0 = 27.4 for a long point
-#     on a thin pencil, 28.4, against room 30
-#   - printed standing on the closed end, fingers up: the bumps, the step
-#     and the inside of the closed end slope at 45 degrees, nothing needs
-#     support
-#   - standing on the open end failed twice: the six fingers are then six
-#     separate towers on 25 mm2 of plate in all, and they let go of the
-#     plate, once after they had joined and once before, a brim that
-#     touched them or not. On the closed end the cap stands on one flat
-#     disc of 69 mm2 and the fingers grow out of the body, so the closed
-#     end is flat and as wide as the shoulder, not pointed. Printed this
-#     way, on a washed plate, it stood to the end.
-#   - the brim is set to touch the part (the automatic one leaves a gap
-#     of 0.1 and does not hold it); it is torn off the closed end
+#   - a hexagonal pencil turns its flats onto the bumps, so the hold is
+#     worked out on the flats: 0.32 N a finger, six rubbing with 0.6 N
+#     (rubbing taken as 0.3). Fingers 1.2 thick all the way gave 0.13 N
+#     a finger and held too lightly.
+#   - the point stays clear: it reaches at most 28.4 past the sleeve (a
+#     long point on a thin pencil) against room 30
+#   - printed closed end down, fingers up, without support. Standing on
+#     the six finger ends it comes off the plate, so the closed end is
+#     flat, and the brim is set to touch it.
 #
-# view 0 is the cap as it is printed, closed end down; view 1 shows it
-# cut open on a stand-in pencil.
+# view 0 is the cap as it is printed; view 1 shows it cut open on a
+# stand-in pencil.
 model 'pencil_cap' do
   param :view, 0, range: 0..1, step: 1
   param :room, 30, range: 24..36, step: 1
