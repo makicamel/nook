@@ -66,11 +66,11 @@ end
 - `printed_upside_down`
     - Declares that the model prints upside down, with its top on the bed. The preview shows it turned over
 - `print_settings(layer_height: 0.12, seam_position: 'back')`
-    - Print settings for Bambu Studio that belong to the shape of the model, written with Bambu Studio's own setting names. The exported 3MF applies them to the whole object. Only settings that Bambu Studio lets an object override can ride this way. Ones for the whole plate, such as `spiral_mode`, cannot
+    - Print settings for Bambu Studio that belong to the shape of the model, written with Bambu Studio's own setting names. The exported 3MF applies them to the whole object. Only settings that Bambu Studio lets an object override can ride this way. Ones for the whole plate go in `plate_settings`
 - `fine_layers(from: 24, to: 33, layer_height: 0.08)`
     - Thinner layers between two heights above the bed, for a place where the steps of the layers show, such as the top of a hole that lies on its side. The rest of the model keeps the `layer_height` given to `print_settings`
-- `set_by_hand('スパイラル' => 'オン')`
-    - What to set by hand in Bambu Studio because the 3MF cannot carry it, as the name Bambu Studio shows and the value to set. The page shows it after a download, unless the last download asked for the same. After a later download of a model that does not ask for it, the page says to put it back
+- `plate_settings(spiral_mode: 1)`
+    - Print settings for the whole plate, which an object cannot override, written with Bambu Studio's own setting names. The exported 3MF writes them into the process of its project settings
 
 Lengths are in millimeters.
 
@@ -95,7 +95,17 @@ clear:
     sparse_infill_pattern: alignedrectilinear
 ```
 
-Settings that belong to the filament's preset in Bambu Studio, such as the flow ratio, cannot ride in the 3MF. Write them under `preset` as the name Bambu Studio shows and the value to set, and the page shows them after a download for the colors the model uses.
+Settings to tune in the filament's preset in Bambu Studio, such as the flow ratio, go under `preset` as the name Bambu Studio shows and the value to set. The page shows them after a download for the colors the model uses.
+
+## Project settings
+
+The exported 3MF carries Bambu Studio's project settings: the printer (A1 mini, 0.4 mm nozzle), the process (0.20mm Standard), the build plate (Textured PEI) and the filament of each part. Bambu Studio opens it as a project with these settings, and not as bare geometry. Settings changed in Bambu Studio for an earlier file do not carry over.
+
+The values come from the system presets of Bambu Studio, written into `js/presets.json` by a script. Run it again after Bambu Studio updates its presets.
+
+```sh
+ruby tools/presets.rb
+```
 
 The AMS section of the page records which color sits in each slot. The exported 3MF gives every part the slot of its color, which is the number of the filament in Bambu Studio's list. Spools get swapped, so this is chosen on the page and kept in the browser instead of written in a file.
 
@@ -107,6 +117,8 @@ lib/page.rb       Control panel (a Funicular component)
 models/           Models
 colors.yml        Filament colors
 js/               Mesh calculation, preview, and 3MF export
+js/presets.json   Bambu Studio presets for the project settings
+tools/presets.rb  Writes js/presets.json
 ```
 
 Ruby builds a tree of operations such as "subtract a cylinder from a cylinder", and JavaScript turns the tree into meshes. The control panel is written in Ruby as well. Libraries are loaded from a CDN with pinned versions.

@@ -20,7 +20,7 @@ module Nook
     def build(values)
       builder = Builder.new(values)
       builder.instance_eval(&@block)
-      { name: @name, params: builder.params, parts: builder.parts, print: builder.print_settings, by_hand: builder.set_by_hand, printed_upside_down: builder.printed_upside_down? }
+      { name: @name, params: builder.params, parts: builder.parts, print: builder.print_settings, plate: builder.plate_settings, printed_upside_down: builder.printed_upside_down? }
     end
   end
 
@@ -33,7 +33,7 @@ module Nook
       @parts = []
       @printed_upside_down = false
       @print_settings = {}
-      @by_hand = {}
+      @plate_settings = {}
     end
 
     # A model is written in the position it prints in. This marks one that
@@ -64,14 +64,13 @@ module Nook
       @print_settings['fine_layers'] = "#{bands}#{from};#{to};#{layer_height}"
     end
 
-    # What to set by hand in Bambu Studio before printing, because the 3MF
-    # cannot carry it: settings for the whole plate, such as the spiral mode.
-    # Written as the name Bambu Studio shows and the value to set, and the
-    # page shows them after a download. Without arguments it returns the
-    # ones given so far.
-    def set_by_hand(settings = {})
-      settings.each { |name, value| @by_hand[name.to_s] = value }
-      @by_hand
+    # Print settings for the whole plate, which an object cannot override,
+    # such as the spiral mode. The exported 3MF writes them into the process
+    # of its project settings. Without arguments it returns the settings
+    # given so far.
+    def plate_settings(settings = {})
+      settings.each { |key, value| @plate_settings[key.to_s] = value }
+      @plate_settings
     end
 
     # Declares an adjustable number and defines a reader with the same name.

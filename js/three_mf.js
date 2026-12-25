@@ -1,3 +1,4 @@
+import presets from './presets.json' with { type: 'json' };
 import { createZip } from './zip.js';
 
 const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8"?>
@@ -16,8 +17,9 @@ const RELATIONSHIPS = `<?xml version="1.0" encoding="UTF-8"?>
 const MATERIALS_ID = 1;
 
 // Bambu Studio reads Metadata/model_settings.config only from a file that
-// names Bambu Studio as its application.
-const APPLICATION = 'BambuStudio-02.00.00.00';
+// names Bambu Studio as its application. The version is the one the presets
+// in presets.json come from.
+const APPLICATION = `BambuStudio-${presets.version}`;
 
 // Float32 coordinates print as 14.999999046325684 without rounding.
 function millimeters(value) {
@@ -45,6 +47,25 @@ function meshObject(part, id, materialIndex) {
   return lines.join('\n');
 }
 
+// Where the object goes: the middle of its outline on the middle of the bed,
+// and its bottom on the bed. Bambu Studio opens a file with project settings
+// as a project and keeps this placement, where it would center bare
+// geometry itself. The bed is the printer's printable_area, as "0x0,180x0,...".
+function placement(parts) {
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  parts.forEach((part) => {
+    part.positions.forEach((value, index) => {
+      low[index % 3] = Math.min(low[index % 3], value);
+      high[index % 3] = Math.max(high[index % 3], value);
+    });
+  });
+  const corners = presets.settings.printable_area.map((corner) => corner.split('x').map(Number));
+  const middle = [0, 1].map((axis) => (Math.min(...corners.map((corner) => corner[axis])) + Math.max(...corners.map((corner) => corner[axis]))) / 2);
+  const shift = [middle[0] - (low[0] + high[0]) / 2, middle[1] - (low[1] + high[1]) / 2, -low[2]].map(millimeters);
+  return `1 0 0 0 1 0 0 0 1 ${shift.join(' ')}`;
+}
+
 // Each part becomes one component of a single object, colored through
 // basematerials. Slicers assign one filament per color.
 function modelXml(name, parts) {
@@ -69,7 +90,7 @@ ${components.join('\n')}
     </object>
   </resources>
   <build>
-    <item objectid="${assemblyId}"/>
+    <item objectid="${assemblyId}" transform="${placement(parts)}"/>
   </build>
 </model>
 `;
@@ -85,9 +106,7 @@ function escapeXml(value) {
 // A color's filament is the AMS slot chosen for it on the page. Colors that
 // are in no slot take the lowest numbers that no part uses, in the order
 // they first appear.
-function settingsXml(name, parts, print) {
-  const firstPartId = MATERIALS_ID + 1;
-  const assemblyId = firstPartId + parts.length;
+function filamentsOf(parts) {
   const filaments = new Map(parts.filter((part) => part.slot).map((part) => [part.color, part.slot]));
   let next = 1;
   parts.forEach((part) => {
@@ -95,10 +114,21 @@ function settingsXml(name, parts, print) {
     while ([...filaments.values()].includes(next)) next += 1;
     filaments.set(part.color, next);
   });
+  return filaments;
+}
+
+function settingsXml(name, parts, print, plate) {
+  // In spiral mode the one line decides the wall, the infill and the
+  // shells, and a color's infill and shell settings would fill the wall and
+  // take away the floor.
+  const spiral = String(plate.spiral_mode) === '1';
+  const firstPartId = MATERIALS_ID + 1;
+  const assemblyId = firstPartId + parts.length;
+  const filaments = filamentsOf(parts);
   const metadata = (settings, indent) =>
     Object.entries(settings).map(([key, value]) => `${indent}<metadata key="${escapeXml(key)}" value="${escapeXml(value)}"/>`);
   const partXml = parts.map((part, index) => {
-    const settings = { name: part.name, extruder: filaments.get(part.color), ...part.print };
+    const settings = { name: part.name, extruder: filaments.get(part.color), ...(spiral ? {} : part.print) };
     return [`    <part id="${firstPartId + index}" subtype="normal_part">`, ...metadata(settings, '      '), '    </part>'].join('\n');
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -109,6 +139,53 @@ ${partXml.join('\n')}
   </object>
 </config>
 `;
+}
+
+// Bambu Studio's project settings: the printer, the process and one filament
+// for each filament number up to the highest one a part uses. A 3MF without
+// them is loaded as bare geometry, and the printer, process and filaments are
+// whatever Bambu Studio had before, including values that spiral mode leaves
+// behind. plate is the model's plate_settings, written over the process.
+// A number no part uses takes the filament in that AMS slot (spools, as
+// { hex, filament }), or the first part's when the slot is empty.
+// The filaments are joined as Bambu Studio joins them: a setting with one
+// value for each filament gets one value from each, in number order, and a
+// setting with one value takes the first filament's.
+function projectSettings(parts, plate, spools) {
+  const filaments = filamentsOf(parts);
+  const count = Math.max(...filaments.values());
+  const slots = Array.from({ length: count }, (_, index) => parts.find((part) => filaments.get(part.color) === index + 1) || spools[index] || parts[0]);
+  const chosen = slots.map((part) => presets.filaments[part.filament]);
+  const config = { ...presets.settings };
+  Object.entries(plate).forEach(([key, value]) => {
+    config[key] = String(value);
+  });
+  const counts = [];
+  Object.entries(chosen[0].settings).forEach(([key, value]) => {
+    if (key === 'compatible_printers' || key === 'compatible_prints') return;
+    if (!Array.isArray(value)) {
+      config[key] = value;
+      return;
+    }
+    const each = chosen.map((filament) => filament.settings[key] || value);
+    config[key] = each.flat();
+    if (key.startsWith('filament_dev_')) counts.push(`${key}:${each.map((values) => values.length).join(',')}`);
+  });
+  Object.assign(config, {
+    name: 'project_settings',
+    from: 'project',
+    version: presets.version,
+    printer_settings_id: presets.printer,
+    print_settings_id: presets.process,
+    filament_settings_id: chosen.map((filament) => filament.name),
+    filament_ids: chosen.map((filament) => filament.id),
+    filament_colour: slots.map((part) => part.hex.toUpperCase()),
+    filament_self_index: slots.map((_, index) => String(index + 1)),
+    filament_dev_value_count: counts,
+    different_settings_to_system: Array(count + 2).fill(''),
+    inherits_group: Array(count + 2).fill(''),
+  });
+  return `${JSON.stringify(config, null, 4)}\n`;
 }
 
 // Bambu Studio's layer height profile for the object: heights above the bed
@@ -127,13 +204,14 @@ function layerHeightsProfile(parts, bands, layerHeight) {
   return `object_id=1|${profile.join(';')}\n`;
 }
 
-export function create3mf(name, parts, print = {}) {
+export function create3mf(name, parts, print = {}, plate = {}, spools = []) {
   const { fine_layers: bands, ...settings } = print;
   const files = [
     { path: '[Content_Types].xml', text: CONTENT_TYPES },
     { path: '_rels/.rels', text: RELATIONSHIPS },
     { path: '3D/3dmodel.model', text: modelXml(name, parts) },
-    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts, settings) },
+    { path: 'Metadata/model_settings.config', text: settingsXml(name, parts, settings, plate) },
+    { path: 'Metadata/project_settings.config', text: projectSettings(parts, plate, spools) },
   ];
   if (bands) files.push({ path: 'Metadata/layer_heights_profile.txt', text: layerHeightsProfile(parts, bands, settings.layer_height || 0.2) });
   return createZip(files);

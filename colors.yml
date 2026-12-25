@@ -21,11 +21,10 @@ clear:
     top_shell_thickness: 0
     bottom_shell_layers: 0
     bottom_shell_thickness: 0
-  # preset is what to change in the filament's preset in Bambu Studio, which a
-  # 3MF without a whole project's settings cannot carry. The page shows it after
-  # a download. The names are the ones Bambu Studio shows. The values
-  # are starting points for a clear print: more flow and heat and less speed
-  # fuse the lines together.
+  # preset is what to tune in the filament's preset in Bambu Studio. The page
+  # shows it after a download. The names are the ones Bambu Studio shows. The
+  # values are ranges to start from for a clear print: more flow and heat and
+  # less speed fuse the lines together.
   preset:
     流量比: '0.97〜1.0（既定 0.95）'
     最大体積速度: '2〜3（既定 6）'

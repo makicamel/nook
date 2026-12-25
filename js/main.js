@@ -22,20 +22,11 @@ window.nookHost = {
     localStorage.setItem('nook.ams', json);
   },
 
-  // What the last download asked to set by hand in Bambu Studio, as
-  // { name: { value, model } }. Kept in the browser because it describes
-  // the slicer at hand, which keeps such a setting until it is put back.
-  byHand: localStorage.getItem('nook.byHand') || '{}',
-
-  saveByHand(json) {
-    this.byHand = json;
-    localStorage.setItem('nook.byHand', json);
-  },
 
   show(json, mode, upsideDown, fitCamera) {
     const model = JSON.parse(json);
     this.endTryOut(false);
-    shown = { name: model.name, parts: buildMeshes(model.parts), print: model.print, mode, upsideDown };
+    shown = { name: model.name, parts: buildMeshes(model.parts), print: model.print, plate: model.plate, mode, upsideDown };
     preview.show(shown.parts, mode, upsideDown);
     if (fitCamera) preview.fitCamera();
   },
@@ -67,9 +58,12 @@ window.nookHost = {
     if (restore) preview.show(shown.parts, shown.mode, shown.upsideDown);
   },
 
+  // The filament in each AMS slot, for the slots that no part uses.
   download() {
+    const palette = JSON.parse(this.palette);
+    const spools = JSON.parse(this.ams).map((color) => (palette[color] ? { hex: palette[color].color, filament: palette[color].filament } : null));
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(create3mf(shown.name, shown.parts, shown.print));
+    link.href = URL.createObjectURL(create3mf(shown.name, shown.parts, shown.print, shown.plate, spools));
     link.download = `${shown.name}.3mf`;
     link.click();
     URL.revokeObjectURL(link.href);

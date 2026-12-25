@@ -5,7 +5,7 @@ module Nook
   # to the JavaScript host, which makes the meshes and draws them.
   class Page < Funicular::Component
     def initialize_state
-      { model: initial_model, values: {}, colors: {}, ams: JSON.parse(host[:ams]), display: 'color', upside_down: nil, reminding: false, to_set: {}, to_put_back: {} }
+      { model: initial_model, values: {}, colors: {}, ams: JSON.parse(host[:ams]), display: 'color', upside_down: nil, reminding: false }
     end
 
     def component_mounted
@@ -225,23 +225,9 @@ module Nook
       end
     end
 
-    # What a model asks to set by hand stays set in Bambu Studio afterwards.
-    # So the page keeps what the last download asked for, and shows only
-    # what has to change: a setting this model asks for that is not set that
-    # way yet, and a setting an earlier model asked for that this one does
-    # not, which has to be put back.
     def download
       host.download
-      asked = @built[:by_hand]
-      before = JSON.parse(host[:byHand])
-      to_set = asked.reject { |name, value| before[name] && before[name]['value'] == value }
-      to_put_back = before.reject { |name, _| asked.key?(name) }
-      now = {}
-      asked.each { |name, value| now[name] = { 'value' => value, 'model' => state[:model] } }
-      host.saveByHand(JSON.generate(now))
-      return if presets.empty? && to_set.empty? && to_put_back.empty?
-
-      patch(reminding: true, to_set: to_set, to_put_back: to_put_back)
+      patch(reminding: true) unless presets.empty?
     end
 
     # The parts whose color asks for filament preset settings, one per color.
@@ -251,28 +237,12 @@ module Nook
       listed
     end
 
-    # Shown over the page after a download: what to set by hand in Bambu
-    # Studio before printing, because the 3MF cannot carry it.
+    # Shown over the page after a download: what to set by hand in the
+    # filament preset in Bambu Studio before printing.
     def reminder
       div(id: 'reminder') do
         div do
-          unless state[:to_set].empty?
-            h2 { 'Set in the process in Bambu Studio' }
-            ul do
-              state[:to_set].each do |name, value|
-                li(key: "by_hand/#{name}") { "#{name} #{value}" }
-              end
-            end
-          end
-          unless state[:to_put_back].empty?
-            h2 { 'Put back in the process in Bambu Studio' }
-            ul do
-              state[:to_put_back].each do |name, entry|
-                li(key: "put_back/#{name}") { "#{name} (set for #{entry['model']}: #{entry['value']})" }
-              end
-            end
-          end
-          h2 { 'Set in the filament preset in Bambu Studio' } unless presets.empty?
+          h2 { 'Set in the filament preset in Bambu Studio' }
           presets.each do |color, part|
             p { "#{part[:filament]} (#{color})" }
             ul do

@@ -8,8 +8,9 @@ model 'box' do
                  seam_slope_type: 'all',
                  wall_sequence: 'outer wall/inner wall'
   # The spiral mode prints the wall as one line that climbs without a seam,
-  # as thick as that line whatever wall is.
-  set_by_hand 'スパイラル' => 'オン（プロセスを「全般」にして、「その他」の「特別モード」。継ぎ目をなくすとき）'
+  # as thick as that line whatever wall is. It prints one wall and no top or
+  # infill, as Bambu Studio sets them when the mode is turned on.
+  plate_settings spiral_mode: 1, wall_loops: 1, top_shell_layers: 0, sparse_infill_density: '0%'
 
   param :width, 73, range: 30..200
   param :depth, 54, range: 30..200
