@@ -2,6 +2,7 @@ import { runRubySources } from './ruby.js';
 import { buildMeshes } from './meshes.js';
 import { Preview } from './preview.js';
 import { create3mf } from './three_mf.js';
+import { filamentGrams } from './filament.js';
 import { load as parseYaml } from 'js-yaml';
 
 const preview = new Preview(document.getElementById('preview'));
@@ -27,6 +28,9 @@ window.nookHost = {
     const model = JSON.parse(json);
     this.endTryOut(false);
     shown = { name: model.name, parts: buildMeshes(model.parts), print: model.print, plate: model.plate, mode, upsideDown };
+    const spiral = String(model.plate.spiral_mode) === '1';
+    const grams = filamentGrams(shown.parts, shown.print, spiral);
+    document.getElementById('filament').textContent = `Filament: about ${grams < 10 ? grams.toFixed(1) : Math.round(grams)} g`;
     preview.show(shown.parts, mode, upsideDown);
     if (fitCamera) preview.fitCamera();
   },

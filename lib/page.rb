@@ -29,6 +29,8 @@ module Nook
         end
         ams_section
         display_section
+        # Filled in by the host when it shows a model.
+        p(id: 'filament') { '' }
         button(disabled: !@built[:error].nil?, onclick: -> { download }) { 'Download 3MF' }
         reminder if state[:reminding]
       end

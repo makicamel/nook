@@ -16,6 +16,7 @@ Open http://localhost:8932 and choose a model.
 - Each part can be given a filament color
 - Switching the display to "Mesh" drops the colors and shows how the surface is split into triangles
 - "Upside down" turns the preview over. It starts checked for a model declared with `printed_upside_down`
+- "Filament" is a rough weight of the filament the print takes, worked out from the shape and the print settings. The slicer gives the true amount
 - "Download 3MF" saves a file to open in a slicer
 
 ## Writing a model

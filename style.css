@@ -197,6 +197,12 @@ button:disabled {
   padding-left: 20px;
 }
 
+#filament {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
 #message {
   margin: 0;
   padding: 8px 10px;
