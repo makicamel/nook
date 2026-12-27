@@ -23,12 +23,16 @@ PLATE = 'Textured PEI Plate'
 # y 220, off the bed. The tower is 35 wide and grows toward the back.
 PRIME_TOWER = { 'wipe_tower_x' => ['15'], 'wipe_tower_y' => ['140'] }.freeze
 # Not settings: what a preset file says about itself.
-OWN = %w[type name from inherits setting_id instantiation filament_id base_id].freeze
+OWN = %w[type name from inherits include setting_id instantiation filament_id base_id].freeze
 
+# A preset takes its values from the one it inherits, then from the ones it
+# includes, then from itself. The start and end G-code of the printer are in
+# presets it includes: without them it gets those of another printer.
 def preset(kind, name)
   own = JSON.parse(File.read(File.join(SYSTEM, kind, "#{name}.json")))
   parent = own['inherits'].to_s.empty? ? {} : preset(kind, own['inherits'])
-  parent.merge(own)
+  included = Array(own['include']).map { |other| preset(kind, other) }
+  [parent, *included, own].reduce(:merge)
 end
 
 def settings(kind, name)
