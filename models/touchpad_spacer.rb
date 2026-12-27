@@ -14,12 +14,11 @@
 # it. Held by the board, the plate cannot slide under a finger. Nothing of
 # it reaches into the breadboard, so it fits wherever the board is put.
 #
-# A first print with a plate under the pad alone and two pegs fitted well,
-# but bent when it was taken off the bed warm, and then shifted easily.
-# Take it off when the bed has cooled.
-#
-# The print with four pegs went into the four holes, cleared the pins, and
-# came off the cooled bed flat.
+# Above the board the pegs go on, narrower, into the holes of the acrylic
+# cover that comes with the board, in place of its screws. They keep the
+# cover from sliding off the pad; it lies there by its weight and lifts off
+# if the board is turned over. A peg cannot also wedge in the cover: the
+# whole peg passes up through the hole of the board first.
 #
 # Drawn seen from the pad, with the pins to the right, as the drawing on
 # the product page shows the board.
@@ -38,8 +37,8 @@
 # - Put with its pins in the last five rows of a breadboard 30 rows long,
 #   the board reaches past the breadboard on the left and at the end. The
 #   plate lies on the breadboard under most of the pad.
-# - The board is taken to be 1.2 thick or more. A thinner one lets the
-#   pegs stand out of the pad side, in the corners.
+# - The board is 1.2 to 1.6 thick and the cover 1.5 to 3. The holes of the
+#   cover pass an M3 screw, so they are 3.0 wide or more.
 #
 # CHECKS (recalculate all of them when a size changes)
 # - On the mesh the plate is 2.5 thick and the pegs are 43 and 36 apart.
@@ -50,8 +49,12 @@
 # - Sliced, the top of the plate is at 2.5: with layers of 0.1, not the
 #   2.4 or 2.6 that layers of 0.2 would give. 0.01 less than the header
 #   does not lean the board, which now lies on the plate all around.
-# - The pegs with a foot of 3.3 and a top of 2.9 held in the holes of the
-#   first print.
+# - The pegs with a foot of 3.3 and a top of 2.9 hold in the holes of the
+#   board. Take the spacer off the bed when it has cooled: taken off warm,
+#   it bent and then shifted.
+# - The pegs end 3.1 above the plate. For a board of 1.2 to 1.6 and a
+#   cover of 1.5 to 3 they reach 1.5 or more into the cover and do not
+#   stand out of it. The part in the cover, 2.9 wide, passes its holes.
 model 'touchpad_spacer' do
   print_settings layer_height: 0.1,
                  wall_loops: 3,
@@ -65,6 +68,9 @@ model 'touchpad_spacer' do
   param :peg_foot, 3.3, range: 2.8..3.6, step: 0.05
   param :peg_top, 2.9, range: 2.4..3.2, step: 0.05
   param :peg_height, 1.2, range: 0.6..2.0, step: 0.1
+  # How high the pegs reach above the plate, through the board and into
+  # the acrylic cover.
+  param :peg_reach, 3.1, range: 2.0..5.0, step: 0.1
   # How far the notch stays from the body of the pin header.
   param :pin_clearance, 0.6, range: 0.3..2.0, step: 0.1
 
@@ -80,7 +86,8 @@ model 'touchpad_spacer' do
   plate = box(holes_across, holes_along, thickness).move(x: holes_across / 2.0, y: holes_along / 2.0)
   pegs = [[0, 0], [holes_across, 0], [0, holes_along], [holes_across, holes_along]].map do |across, along|
     cylinder(diameter: ear * 2, height: thickness).move(x: across, y: along) +
-      cylinder(diameter: peg_foot, top_diameter: peg_top, height: peg_height).move(x: across, y: along).up(thickness)
+      cylinder(diameter: peg_foot, top_diameter: peg_top, height: peg_height).move(x: across, y: along).up(thickness) +
+      cylinder(diameter: peg_top, height: peg_reach - peg_height).move(x: across, y: along).up(thickness + peg_height)
   end.reduce { |sum, peg| sum + peg }
   notch_from = pins_at - pitch / 2.0 - pin_clearance
   notch_low = pins_from - pitch / 2.0 - pin_clearance
