@@ -122,8 +122,12 @@ module Nook
     # with the same number of points in each. Every ring is joined to the
     # next one, and the first and the last are closed with a face. The rings
     # run counterclockwise seen from above, and are listed from the bottom up.
-    def skin(rings)
-      Shape.new(op: 'skin', rings: rings)
+    # A ring that is a thin loop, one side of a sheet and then the other
+    # side back, is closed with thin: true: the face then joins each point
+    # to the one across the sheet, not to the middle of the ring, which
+    # lies off a sheet that bends.
+    def skin(rings, thin: false)
+      Shape.new(op: 'skin', rings: rings, thin: thin)
     end
 
     # Wraps the given shapes tightly, like stretched film: the convex hull.

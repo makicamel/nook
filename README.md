@@ -56,6 +56,8 @@ end
     - Union, difference, and intersection of shapes
 - `skin(rings)`
     - A solid with a free surface, given as closed rings of `[x, y, z]` points listed from the bottom up. Every ring is joined to the next one
+- `skin(rings, thin: true)`
+    - For a bent sheet: each ring goes along one side of the sheet and back along the other, and the ends are closed across the sheet
 - `wrap(shape, ...)`
     - Wraps the given shapes tightly, like stretched film (the convex hull)
 - `move(x:, y:, z:)`, `up(distance)`

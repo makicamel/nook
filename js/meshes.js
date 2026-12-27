@@ -56,7 +56,7 @@ function evaluate(tree, created) {
       return offset.revolve(circularSegments(diameter));
     }
     case 'skin':
-      return skin(tree.rings);
+      return skin(tree.rings, tree.thin);
     case 'move':
       return toManifold(tree.child, created).translate(tree.offset);
     case 'rotate':
@@ -103,13 +103,16 @@ function screw({ diameter, height, pitch, depth }) {
 
 // Rings of points stacked into a solid. Two neighboring points of a ring
 // and the two above them make two triangles, and each end is closed by
-// triangles from the middle of its ring.
-function skin(rings) {
+// triangles from the middle of its ring. A thin ring, one side of a sheet
+// and then the other side back, is closed by joining each point to the one
+// across the sheet, because the middle of a sheet that bends lies off it.
+function skin(rings, thin) {
   const count = rings[0].length;
   const middle = (ring) => [0, 1, 2].map((axis) => ring.reduce((sum, point) => sum + point[axis], 0) / count);
   const bottom = rings.length * count;
   const top = bottom + 1;
-  const positions = [...rings.flat(), middle(rings[0]), middle(rings[rings.length - 1])].flat();
+  const last = bottom - count;
+  const positions = [...rings.flat(), ...(thin ? [] : [middle(rings[0]), middle(rings[rings.length - 1])])].flat();
   const triangles = [];
   for (let index = 0; index < count; index += 1) {
     const next = (index + 1) % count;
@@ -117,7 +120,14 @@ function skin(rings) {
       const [here, beside] = [ring * count + index, ring * count + next];
       triangles.push(here, beside, beside + count, here, beside + count, here + count);
     }
-    triangles.push(bottom, next, index, top, bottom - count + index, bottom - count + next);
+    if (!thin) triangles.push(bottom, next, index, top, last + index, last + next);
+  }
+  if (thin) {
+    for (let index = 0; index < count / 2 - 1; index += 1) {
+      const [across, acrossNext] = [count - 1 - index, count - 2 - index];
+      triangles.push(index, acrossNext, index + 1, index, across, acrossNext);
+      triangles.push(last + index, last + index + 1, last + acrossNext, last + index, last + acrossNext, last + across);
+    }
   }
   return new Manifold(new wasm.Mesh({ numProp: 3, vertProperties: new Float32Array(positions), triVerts: new Uint32Array(triangles) }));
 }
