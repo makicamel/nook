@@ -3,6 +3,8 @@
 ivory_white: { filament: 'PLA Matte', code: '11100', color: '#FFFFFF' }
 charcoal: { filament: 'PLA Matte', code: '11101', color: '#000000' }
 dark_red: { filament: 'PLA Matte', code: '11202', color: '#BB3D43' }
+dark_green: { filament: 'PLA Matte', code: '11501', color: '#68724D' }
+apricot: { filament: 'PLA Pure', code: '17300', color: '#FFB673' }
 # The table gives a fully transparent value (#00000000) for this filament,
 # which cannot be drawn, so the preview uses a translucent white.
 # print makes the inside one solid block of lines that all run the same way.

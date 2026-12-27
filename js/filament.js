@@ -8,7 +8,7 @@ const LINE_WIDTH = 0.43;
 const FITTED = 0.9;
 // Grams per cubic millimeter, from Bambu Studio's presets for the filaments
 // in colors.yml.
-const DENSITY = { 'PLA Matte': 0.00132, 'PETG Translucent': 0.00125 };
+const DENSITY = { 'PLA Matte': 0.00132, 'PLA Pure': 0.00124, 'PETG Translucent': 0.00125 };
 const USUAL_DENSITY = 0.00125;
 
 // Volume, upright area and level area of a mesh. A slanted triangle counts
