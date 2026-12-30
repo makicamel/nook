@@ -33,6 +33,7 @@ window.nookHost = {
     document.getElementById('filament').textContent = `Filament: about ${grams < 10 ? grams.toFixed(1) : Math.round(grams)} g`;
     preview.show(shown.parts, mode, upsideDown);
     if (fitCamera) preview.fitCamera();
+    else preview.followSize();
   },
 
   // Shows in turn the model with a number a little lower or higher and the

@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const BED_SIZE = 180; // Bambu Lab A1 mini, millimeters
 const GRID_STEP = 10;
 const PLAIN_COLOR = 0xb9b6ae;
+const REFIT_RATIO = 1.5; // how much larger or smaller a shape gets before the camera moves to it
 
 export class Preview {
   constructor(canvas) {
@@ -57,13 +58,28 @@ export class Preview {
     return new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
   }
 
-  fitCamera() {
-    const sphere = new THREE.Box3().setFromObject(this.parts).getBoundingSphere(new THREE.Sphere());
-    const direction = new THREE.Vector3(1, -1.3, 0.9).normalize();
+  fitCamera(direction = new THREE.Vector3(1, -1.3, 0.9)) {
+    const sphere = this.boundingSphere();
+    this.fitted = sphere;
     this.controls.target.copy(sphere.center);
-    this.camera.position.copy(sphere.center).addScaledVector(direction, sphere.radius * 4);
+    this.camera.position.copy(sphere.center).addScaledVector(direction.normalize(), sphere.radius * 4);
     this.controls.update();
     this.render();
+  }
+
+  // A number can swap the whole shape for another, such as one piece of a
+  // set. The camera then moves to the new shape and keeps the side it looks
+  // from. After a small change it stays, so that the change can be seen.
+  followSize() {
+    const { center, radius } = this.boundingSphere();
+    const ratio = radius / this.fitted.radius;
+    const near = center.distanceTo(this.fitted.center) < this.fitted.radius / 2;
+    if (near && ratio > 1 / REFIT_RATIO && ratio < REFIT_RATIO) return;
+    this.fitCamera(this.camera.position.clone().sub(this.controls.target));
+  }
+
+  boundingSphere() {
+    return new THREE.Box3().setFromObject(this.parts).getBoundingSphere(new THREE.Sphere());
   }
 
   bed() {
